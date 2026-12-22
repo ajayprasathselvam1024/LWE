@@ -108,9 +108,23 @@ export async function sendNonVoterReminder(
   config: AppConfig,
   logger: Logger,
   now: Date = new Date(),
+  monthYearOverride?: string,
 ): Promise<ReminderResult> {
   assertGroupJidConfigured(config.whatsappGroupJid);
-  const targetPoll = await getReminderTargetPoll(supabase, config.timezone, now);
+  let targetPoll: MonthlyPollRow | null = null;
+  if (monthYearOverride) {
+    const { data, error } = await supabase
+      .from('monthly_polls')
+      .select('*')
+      .eq('month_year', monthYearOverride)
+      .maybeSingle();
+    if (error) {
+      throw new Error(`Failed to fetch monthly poll (${monthYearOverride}): ${error.message}`);
+    }
+    targetPoll = (data as MonthlyPollRow) ?? null;
+  } else {
+    targetPoll = await getReminderTargetPoll(supabase, config.timezone, now);
+  }
   if (!targetPoll) {
     logger.warn('No monthly poll found for non-voter reminder');
     return { sent: false, reason: 'no_poll_found', missingCount: 0 };

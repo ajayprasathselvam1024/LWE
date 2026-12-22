@@ -289,7 +289,15 @@ export class WhatsAppClientManager {
     }
 
     if (cmd === '!remind') {
-      const res = await sendNonVoterReminder(sock, this.supabase, this.config, this.logger);
+      const monthArg = args.find((a) => /^\d{4}-\d{2}$/.test(a));
+      const res = await sendNonVoterReminder(
+        sock,
+        this.supabase,
+        this.config,
+        this.logger,
+        new Date(),
+        monthArg,
+      );
       if (!res.sent) {
         await sock.sendMessage(replyJid, {
           text: `ℹ️ Reminder skipped (${res.reason ?? 'none'}).`,

@@ -141,11 +141,7 @@ export async function syncGroupPlayers(
       continue;
     }
 
-    // Skip the bot's own number
-    if ((botPn && phoneJid === botPn) || (botLid && rawLid === botLid)) {
-      continue;
-    }
-
+    const isBotUser = (botPn && phoneJid === botPn) || (botLid && rawLid === botLid);
     const existingPlayer = byPhone.get(phoneJid);
     if (existingPlayer) {
       if (rawLid && existingPlayer.lid !== rawLid) {
@@ -161,6 +157,7 @@ export async function syncGroupPlayers(
     const displayName =
       participant.notify?.trim() ||
       participant.name?.trim() ||
+      (isBotUser ? sock.user?.name?.trim() : undefined) ||
       formatPhoneFallbackName(phoneJid);
 
     const { error } = await supabase.from('players').insert({

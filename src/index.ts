@@ -121,7 +121,8 @@ async function main(): Promise<void> {
     }
     try {
       const sock = await waManager.waitForConnectedSocket(5000);
-      const result = await sendNonVoterReminder(sock, supabase, config, logger);
+      const monthYear = typeof req.body?.monthYear === 'string' ? req.body.monthYear : undefined;
+      const result = await sendNonVoterReminder(sock, supabase, config, logger, new Date(), monthYear);
       res.json(result);
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
