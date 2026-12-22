@@ -9,7 +9,7 @@ import {
 } from '@whiskeysockets/baileys';
 import { SupabaseClient } from '@supabase/supabase-js';
 import type { Logger } from 'pino';
-import type { AppConfig } from './config.js';
+import { assertGroupJidConfigured, type AppConfig } from './config.js';
 import {
   getMonthTitle,
   getNextMonthYear,
@@ -68,6 +68,7 @@ export async function createMonthlyPollIfNeeded(
   logger: Logger,
   options?: { monthYear?: string; force?: boolean },
 ): Promise<CreatePollResult> {
+  assertGroupJidConfigured(config.whatsappGroupJid);
   const monthYear = options?.monthYear ?? getNextMonthYear(config.timezone);
 
   const { data: existing, error: fetchError } = await supabase

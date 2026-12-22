@@ -44,3 +44,13 @@ CREATE INDEX IF NOT EXISTS idx_players_active ON players(is_active);
 CREATE INDEX IF NOT EXISTS idx_players_lid ON players(lid) WHERE lid IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_poll_votes_poll_id ON poll_votes(poll_id);
 CREATE INDEX IF NOT EXISTS idx_poll_votes_player_jid ON poll_votes(player_jid);
+
+-- Grant full access to service_role (used by the always-on worker)
+GRANT USAGE ON SCHEMA public TO service_role;
+GRANT ALL ON TABLE players, monthly_polls, poll_votes, wa_auth_state TO service_role;
+
+-- Lock down public/anon access via RLS (service_role bypasses RLS automatically)
+ALTER TABLE players ENABLE ROW LEVEL SECURITY;
+ALTER TABLE monthly_polls ENABLE ROW LEVEL SECURITY;
+ALTER TABLE poll_votes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE wa_auth_state ENABLE ROW LEVEL SECURITY;

@@ -1,4 +1,10 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import WebSocket from 'ws';
+
+// @supabase/supabase-js >=2.121 expects global WebSocket (native in Node 22+, polyfilled on Node 20)
+if (typeof globalThis.WebSocket === 'undefined') {
+  globalThis.WebSocket = WebSocket as unknown as typeof globalThis.WebSocket;
+}
 
 export interface PlayerRow {
   id: string;

@@ -37,6 +37,18 @@ export interface AppConfig {
   pollTitlePrefix: string;
 }
 
+export function isGroupJidConfigured(groupJid: string): boolean {
+  return Boolean(groupJid && !groupJid.startsWith('PENDING_') && groupJid.endsWith('@g.us'));
+}
+
+export function assertGroupJidConfigured(groupJid: string): void {
+  if (!isGroupJidConfigured(groupJid)) {
+    throw new Error(
+      'WHATSAPP_GROUP_JID is not configured yet. Send !groupid inside your WhatsApp group and update WHATSAPP_GROUP_JID in .env / Render.',
+    );
+  }
+}
+
 export function loadConfig(): AppConfig {
   const portRaw = process.env.PORT?.trim();
   const port = portRaw ? Number(portRaw) : 3000;
@@ -54,7 +66,7 @@ export function loadConfig(): AppConfig {
     port,
     supabaseUrl: requireEnv('SUPABASE_URL'),
     supabaseServiceRoleKey: requireEnv('SUPABASE_SERVICE_ROLE_KEY'),
-    whatsappGroupJid: requireEnv('WHATSAPP_GROUP_JID'),
+    whatsappGroupJid: process.env.WHATSAPP_GROUP_JID?.trim() || 'PENDING_GROUP_JID@g.us',
     timezone: process.env.TIMEZONE?.trim() || 'Asia/Kolkata',
     adminJids,
     adminSecret: process.env.ADMIN_SECRET?.trim() || undefined,

@@ -11,7 +11,7 @@ import type { Logger } from 'pino';
 import qrcodeTerminal from 'qrcode-terminal';
 import { useSupabaseAuthState } from './authState.js';
 import { postUpcomingSundayAvailability } from './availabilityService.js';
-import type { AppConfig } from './config.js';
+import { isGroupJidConfigured, type AppConfig } from './config.js';
 import { normalizeJid, resolveCanonicalPlayerJid, syncGroupPlayers } from './playerService.js';
 import {
   createMonthlyPollIfNeeded,
@@ -249,7 +249,18 @@ export class WhatsAppClientManager {
     }
 
     if (cmd === '!syncplayers') {
-      const res = await syncGroupPlayers(sock, this.config.whatsappGroupJid, this.supabase, this.logger);
+      const targetGroup = isGroupJidConfigured(this.config.whatsappGroupJid)
+        ? this.config.whatsappGroupJid
+        : replyJid.endsWith('@g.us')
+          ? replyJid
+          : '';
+      if (!targetGroup) {
+        await sock.sendMessage(replyJid, {
+          text: '⚠️ WHATSAPP_GROUP_JID is not set. Run `!syncplayers` inside your cricket group or set WHATSAPP_GROUP_JID.',
+        });
+        return;
+      }
+      const res = await syncGroupPlayers(sock, targetGroup, this.supabase, this.logger);
       await sock.sendMessage(replyJid, {
         text: [
           `✅ *Synced Group Players (${res.groupSubject})*`,

@@ -1,7 +1,7 @@
 import { WASocket } from '@whiskeysockets/baileys';
 import { SupabaseClient } from '@supabase/supabase-js';
 import type { Logger } from 'pino';
-import type { AppConfig } from './config.js';
+import { assertGroupJidConfigured, type AppConfig } from './config.js';
 import { getUpcomingSunday } from './dateUtils.js';
 import { formatPhoneFallbackName, getAllPlayers, normalizeJid } from './playerService.js';
 import type { PollVoteRow } from './supabase.js';
@@ -38,6 +38,7 @@ export async function postUpcomingSundayAvailability(
   logger: Logger,
   now: Date = new Date(),
 ): Promise<AvailabilityResult> {
+  assertGroupJidConfigured(config.whatsappGroupJid);
   const upcomingSunday = getUpcomingSunday(config.timezone, now);
 
   const { data: poll, error: pollError } = await supabase

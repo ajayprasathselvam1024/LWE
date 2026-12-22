@@ -1,7 +1,7 @@
 import { WASocket } from '@whiskeysockets/baileys';
 import { SupabaseClient } from '@supabase/supabase-js';
 import type { Logger } from 'pino';
-import type { AppConfig } from './config.js';
+import { assertGroupJidConfigured, type AppConfig } from './config.js';
 import {
   getCurrentMonthYear,
   getMonthTitle,
@@ -109,6 +109,7 @@ export async function sendNonVoterReminder(
   logger: Logger,
   now: Date = new Date(),
 ): Promise<ReminderResult> {
+  assertGroupJidConfigured(config.whatsappGroupJid);
   const targetPoll = await getReminderTargetPoll(supabase, config.timezone, now);
   if (!targetPoll) {
     logger.warn('No monthly poll found for non-voter reminder');
