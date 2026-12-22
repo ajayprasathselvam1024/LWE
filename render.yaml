@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: whatsapp-cricket-bot
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TIMEZONE
+        value: Asia/Kolkata
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: WHATSAPP_GROUP_JID
+        sync: false
+      - key: ADMIN_JIDS
+        sync: false
+      - key: ADMIN_SECRET
+        sync: false
