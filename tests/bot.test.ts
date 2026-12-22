@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import cron from 'node-cron';
 import { formatAvailabilityMessage } from '../src/availabilityService.js';
 import { normalizeToPhoneJid } from '../src/config.js';
 import {
@@ -133,4 +134,47 @@ test('normalizeToPhoneJid handles raw numbers and device-suffixed JIDs', () => {
     normalizeToPhoneJid('919876543210:12@s.whatsapp.net'),
     '919876543210@s.whatsapp.net',
   );
+});
+
+test('Wed-Sat 10:00 AM IST resolves upcoming Sunday across all 4 days (including Dec 25 poll day)', () => {
+  // 10:00 AM IST = 04:30 UTC
+  const wedToSatDec = [
+    '2026-12-23T04:30:00Z', // Wed
+    '2026-12-24T04:30:00Z', // Thu
+    '2026-12-25T04:30:00Z', // Fri (after 9 AM Jan poll creation!)
+    '2026-12-26T04:30:00Z', // Sat
+  ];
+
+  for (const iso of wedToSatDec) {
+    const sunday = getUpcomingSunday('Asia/Kolkata', new Date(iso));
+    assert.deepEqual(sunday, {
+      isoDate: '2026-12-27',
+      label: 'Dec 27',
+      monthYear: '2026-12',
+    });
+  }
+
+  // Next week Wed Dec 30 -> Sat Jan 02 targets Jan 03 (2027-01)
+  const wedToSatCrossMonth = [
+    '2026-12-30T04:30:00Z', // Wed
+    '2026-12-31T04:30:00Z', // Thu
+    '2027-01-01T04:30:00Z', // Fri
+    '2027-01-02T04:30:00Z', // Sat
+  ];
+
+  for (const iso of wedToSatCrossMonth) {
+    const sunday = getUpcomingSunday('Asia/Kolkata', new Date(iso));
+    assert.deepEqual(sunday, {
+      isoDate: '2027-01-03',
+      label: 'Jan 03',
+      monthYear: '2027-01',
+    });
+  }
+});
+
+test('node-cron schedule expressions validate cleanly', () => {
+  assert.equal(cron.validate('0 9 25 * *'), true);
+  assert.equal(cron.validate('0 19 27,29 * *'), true);
+  assert.equal(cron.validate('0 19 * * 2'), true);
+  assert.equal(cron.validate('0 10 * * 3-6'), true);
 });
