@@ -76,6 +76,27 @@ async function main(): Promise<void> {
     );
   });
 
+  app.get('/admin/groups', async (req: Request, res: Response) => {
+    if (!hasValidAdminToken(req, config.adminSecret)) {
+      res.status(401).json({ error: 'Unauthorized' });
+      return;
+    }
+    try {
+      const sock = await waManager.waitForConnectedSocket(5000);
+      const groupsMap = await sock.groupFetchAllParticipating();
+      const groups = Object.values(groupsMap)
+        .map((g) => ({
+          jid: g.id,
+          name: g.subject,
+          participantsCount: g.participants?.length ?? 0,
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      res.json({ groups });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
+    }
+  });
+
   app.post('/admin/poll', async (req: Request, res: Response) => {
     if (!hasValidAdminToken(req, config.adminSecret)) {
       res.status(401).json({ error: 'Unauthorized' });

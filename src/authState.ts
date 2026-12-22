@@ -12,6 +12,15 @@ import { SupabaseClient } from '@supabase/supabase-js';
 import type { Logger } from 'pino';
 
 const CREDS_KEY = 'creds';
+const DB_BATCH_SIZE = 100;
+
+function chunkArray<T>(items: T[], size: number): T[][] {
+  const chunks: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    chunks.push(items.slice(i, i + size));
+  }
+  return chunks;
+}
 
 function toDbJson(value: unknown): unknown {
   return JSON.parse(JSON.stringify(value, BufferJSON.replacer));
@@ -86,18 +95,26 @@ export async function useSupabaseAuthState(
       if (ids.length === 0) return result;
 
       const dbKeys = ids.map((id) => makeKey(type, id));
-      const { data, error } = await supabase
-        .from('wa_auth_state')
-        .select('key, value')
-        .in('key', dbKeys);
+      const rows: Array<{ key: string; value: unknown }> = [];
 
-      if (error) {
-        logger.error({ error, type, count: ids.length }, 'Failed to fetch auth keys from Supabase');
-        throw error;
+      // Chunk .in() queries so large key batches (e.g. lid-mapping sync) never exceed PostgREST URL/header limits
+      for (const batch of chunkArray(dbKeys, DB_BATCH_SIZE)) {
+        const { data, error } = await supabase
+          .from('wa_auth_state')
+          .select('key, value')
+          .in('key', batch);
+
+        if (error) {
+          logger.error({ error, type, count: batch.length }, 'Failed to fetch auth keys from Supabase');
+          throw error;
+        }
+        if (data) {
+          rows.push(...data);
+        }
       }
 
       const prefix = `${type}:`;
-      for (const row of data ?? []) {
+      for (const row of rows) {
         const id = row.key.startsWith(prefix) ? row.key.slice(prefix.length) : row.key;
         let parsed = fromDbJson<SignalDataTypeMap[T]>(row.value);
         if (type === 'app-state-sync-key' && parsed) {
@@ -137,23 +154,23 @@ export async function useSupabaseAuthState(
         }
       }
 
-      if (upserts.length > 0) {
+      for (const batch of chunkArray(upserts, DB_BATCH_SIZE)) {
         const { error } = await supabase
           .from('wa_auth_state')
-          .upsert(upserts, { onConflict: 'key' });
+          .upsert(batch, { onConflict: 'key' });
         if (error) {
-          logger.error({ error, count: upserts.length }, 'Failed to upsert signal keys in Supabase');
+          logger.error({ error, count: batch.length }, 'Failed to upsert signal keys in Supabase');
           throw error;
         }
       }
 
-      if (deletions.length > 0) {
+      for (const batch of chunkArray(deletions, DB_BATCH_SIZE)) {
         const { error } = await supabase
           .from('wa_auth_state')
           .delete()
-          .in('key', deletions);
+          .in('key', batch);
         if (error) {
-          logger.error({ error, count: deletions.length }, 'Failed to delete signal keys in Supabase');
+          logger.error({ error, count: batch.length }, 'Failed to delete signal keys in Supabase');
           throw error;
         }
       }
